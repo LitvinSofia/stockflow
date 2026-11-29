@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16
+    container_name: stockflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-stockflow}
+      POSTGRES_USER: ${DB_USER:-stockflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+    volumes:
+      - stockflow-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-stockflow} -d ${DB_NAME:-stockflow}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    image: ${STOCKFLOW_IMAGE:-stockflow:local}
+    build: .
+    container_name: stockflow-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-stockflow}
+      DB_USER: ${DB_USER:-stockflow}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+    ports:
+      - "8080:8080"
+
+volumes:
+  stockflow-pgdata:
