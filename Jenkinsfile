@@ -28,12 +28,19 @@ pipeline {
             defaultValue: true,
             description: 'Запускать OWASP Dependency-Check (падает при CVSS >= 7)'
         )
+        booleanParam(
+            name: 'RUN_PUBLISH',
+            defaultValue: true,
+            description: 'Публиковать jar и Docker-образ в Nexus'
+        )
     }
 
     environment {
         SONAR_PROJECT_KEY = 'stockflow'
         SONAR_MAVEN_PLUGIN = 'org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211'
         DC_DATA_DIR = '/var/lib/jenkins/dependency-check-data'
+        NEXUS_REGISTRY = '192.168.56.10:8082'
+        IMAGE_NAME = 'stockflow'
     }
 
     stages {
@@ -94,6 +101,43 @@ pipeline {
             steps {
                 timeout(time: 10, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Publish to Nexus') {
+            when {
+                expression { params.RUN_PUBLISH }
+            }
+            steps {
+                withCredentials([usernamePassword(
+                        credentialsId: 'nexus-credentials',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASSWORD')]) {
+                    // тесты и покрытие уже проверены в Build & Test
+                    sh 'mvn -B -s ci/settings.xml -DskipTests -Djacoco.skip=true deploy'
+                }
+            }
+        }
+
+        stage('Docker Build & Push') {
+            when {
+                expression { params.RUN_PUBLISH }
+            }
+            steps {
+                withCredentials([usernamePassword(
+                        credentialsId: 'nexus-credentials',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASSWORD')]) {
+                    // одинарные кавычки: секреты подставляет shell, а не Groovy
+                    sh '''
+                        set -e
+                        trap 'docker logout "$NEXUS_REGISTRY"' EXIT
+                        echo "$NEXUS_PASSWORD" | docker login "$NEXUS_REGISTRY" -u "$NEXUS_USER" --password-stdin
+                        docker build -t "$NEXUS_REGISTRY/$IMAGE_NAME:$BUILD_NUMBER" -t "$NEXUS_REGISTRY/$IMAGE_NAME:latest" .
+                        docker push "$NEXUS_REGISTRY/$IMAGE_NAME:$BUILD_NUMBER"
+                        docker push "$NEXUS_REGISTRY/$IMAGE_NAME:latest"
+                    '''
                 }
             }
         }
