@@ -147,6 +147,7 @@
                                 <format>JSON</format>
                             </formats>
                             <skipTestScope>true</skipTestScope>
+                            <ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
                         </configuration>
                         <executions>
                             <execution>
