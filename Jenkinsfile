@@ -63,7 +63,7 @@ pipeline {
             steps {
                 withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
                     // Тесты и JaCoCo уже отработали в предыдущей стадии
-                    sh 'mvn -B -Psecurity -Djacoco.skip=true -Ddependency-check.data.dir=${DC_DATA_DIR} verify'
+                    sh 'mvn -B -Psecurity -DskipTests -Djacoco.skip=true -Ddependency-check.data.dir=${DC_DATA_DIR} verify'
                 }
             }
             post {

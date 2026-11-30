@@ -1,0 +1,10 @@
+- name: Проверка, что Ansible управляет ВМ 1
+  hosts: ci
+  gather_facts: true
+  tasks:
+    - name: Проверка связи
+      ansible.builtin.ping:
+
+    - name: Показать ОС и версию Python
+      ansible.builtin.debug:
+        msg: "{{ ansible_distribution }} {{ ansible_distribution_version }}, Python {{ ansible_python_version }}"
