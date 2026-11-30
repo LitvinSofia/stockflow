@@ -32,7 +32,7 @@ pipeline {
 
     environment {
         SONAR_PROJECT_KEY = 'stockflow'
-        SONAR_MAVEN_PLUGIN = 'org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751'
+        SONAR_MAVEN_PLUGIN = 'org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211'
         DC_DATA_DIR = '/var/lib/jenkins/dependency-check-data'
     }
 
@@ -62,7 +62,6 @@ pipeline {
             }
             steps {
                 withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-                    // Тесты и JaCoCo уже отработали в предыдущей стадии
                     sh 'mvn -B -Psecurity -DskipTests -Djacoco.skip=true -Ddependency-check.data.dir=${DC_DATA_DIR} verify'
                 }
             }
