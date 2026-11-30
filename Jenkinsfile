@@ -8,7 +8,7 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 30, unit: 'MINUTES')
+        timeout(time: 60, unit: 'MINUTES')
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
@@ -23,11 +23,17 @@ pipeline {
             defaultValue: true,
             description: 'Запускать анализ SonarQube и ждать Quality Gate'
         )
+        booleanParam(
+            name: 'RUN_DEPENDENCY_CHECK',
+            defaultValue: true,
+            description: 'Запускать OWASP Dependency-Check (падает при CVSS >= 7)'
+        )
     }
 
     environment {
         SONAR_PROJECT_KEY = 'stockflow'
         SONAR_MAVEN_PLUGIN = 'org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751'
+        DC_DATA_DIR = '/var/lib/jenkins/dependency-check-data'
     }
 
     stages {
@@ -46,6 +52,23 @@ pipeline {
                 always {
                     junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: true
                     archiveArtifacts artifacts: 'target/site/jacoco/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Dependency-Check') {
+            when {
+                expression { params.RUN_DEPENDENCY_CHECK }
+            }
+            steps {
+                withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
+                    // Тесты и JaCoCo уже отработали в предыдущей стадии
+                    sh 'mvn -B -Psecurity -DskipTests -Djacoco.skip=true -Ddependency-check.data.dir=${DC_DATA_DIR} verify'
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'target/dependency-check-report.*', allowEmptyArchive: true
                 }
             }
         }

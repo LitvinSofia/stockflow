@@ -23,6 +23,9 @@
         <jacoco.version>0.8.13</jacoco.version>
         <!-- Минимальная доля покрытых строк (0.80 = 80%). После первого замера подгоняется под факт. -->
         <jacoco.minimum.line.coverage>0.80</jacoco.minimum.line.coverage>
+        <dependency-check.version>12.1.3</dependency-check.version>
+        <!-- Сборка падает, если найдена уязвимость с CVSS не ниже этого значения (7 = High и Critical) -->
+        <dependency-check.fail.cvss>7</dependency-check.fail.cvss>
     </properties>
 
     <dependencies>
@@ -124,4 +127,35 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>security</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.owasp</groupId>
+                        <artifactId>dependency-check-maven</artifactId>
+                        <version>${dependency-check.version}</version>
+                        <configuration>
+                            <failBuildOnCVSS>${dependency-check.fail.cvss}</failBuildOnCVSS>
+                            <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+                            <dataDirectory>${dependency-check.data.dir}</dataDirectory>
+                            <formats>
+                                <format>HTML</format>
+                                <format>JSON</format>
+                            </formats>
+                            <skipTestScope>true</skipTestScope>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>check</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
