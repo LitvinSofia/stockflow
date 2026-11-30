@@ -1,0 +1,29 @@
+- name: Создать каталог Nexus
+  ansible.builtin.file:
+    path: "{{ nexus_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Записать docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ nexus_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Запустить Nexus
+  community.docker.docker_compose_v2:
+    project_src: "{{ nexus_dir }}"
+    state: present
+
+- name: Дождаться готовности Nexus
+  ansible.builtin.uri:
+    url: "http://localhost:{{ nexus_ui_port }}/service/rest/v1/status"
+    status_code: 200
+  register: nexus_status
+  until: nexus_status.status == 200
+  retries: 60
+  delay: 10

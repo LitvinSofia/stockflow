@@ -1,0 +1,14 @@
+services:
+  nexus:
+    image: {{ nexus_image }}
+    restart: unless-stopped
+    environment:
+      INSTALL4J_ADD_VM_PARAMS: "{{ nexus_jvm_params }}"
+    ports:
+      - "{{ nexus_ui_port }}:8081"
+      - "{{ nexus_docker_port }}:{{ nexus_docker_port }}"
+    volumes:
+      - nexus_data:/nexus-data
+
+volumes:
+  nexus_data:

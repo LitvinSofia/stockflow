@@ -1,0 +1,5 @@
+nexus_image: "sonatype/nexus3:latest"
+nexus_dir: /opt/nexus
+nexus_ui_port: 8081
+nexus_docker_port: 8082
+nexus_jvm_params: "-Xms1g -Xmx1g -XX:MaxDirectMemorySize=2g"
