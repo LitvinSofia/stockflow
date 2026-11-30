@@ -1,0 +1,6 @@
+sonarqube_image: "sonarqube:community"
+sonarqube_db_image: "postgres:16"
+sonarqube_dir: /opt/sonarqube
+sonarqube_port: 9000
+sonarqube_db_name: sonarqube
+sonarqube_db_user: sonar

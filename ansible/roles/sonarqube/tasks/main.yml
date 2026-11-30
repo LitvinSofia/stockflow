@@ -1,0 +1,38 @@
+- name: Создать каталог SonarQube
+  ansible.builtin.file:
+    path: "{{ sonarqube_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Записать .env с паролем БД
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ sonarqube_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Записать docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ sonarqube_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Запустить SonarQube и его БД
+  community.docker.docker_compose_v2:
+    project_src: "{{ sonarqube_dir }}"
+    state: present
+
+- name: Дождаться, пока SonarQube станет UP
+  ansible.builtin.uri:
+    url: "http://localhost:{{ sonarqube_port }}/api/system/status"
+    return_content: true
+  register: sonarqube_status
+  until: sonarqube_status.status == 200 and (sonarqube_status.json.status | default('')) == 'UP'
+  retries: 40
+  delay: 10

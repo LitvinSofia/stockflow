@@ -1,0 +1,5 @@
+- name: Инфраструктура CI на ВМ 1
+  hosts: ci
+  become: true
+  roles:
+    - sonarqube
