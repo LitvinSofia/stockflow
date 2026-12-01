@@ -132,6 +132,8 @@ pipeline {
                     // одинарные кавычки: секреты подставляет shell, а не Groovy
                     sh '''
                         set -e
+                        # jar собран в Build & Test и пересобран в deploy; образ только копирует его
+                        ls -l target/stockflow-*.jar
                         trap 'docker logout "$NEXUS_REGISTRY"' EXIT
                         echo "$NEXUS_PASSWORD" | docker login "$NEXUS_REGISTRY" -u "$NEXUS_USER" --password-stdin
                         docker build -t "$NEXUS_REGISTRY/$IMAGE_NAME:$BUILD_NUMBER" -t "$NEXUS_REGISTRY/$IMAGE_NAME:latest" .

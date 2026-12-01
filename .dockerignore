@@ -1,7 +1,15 @@
-target/
 .git/
 .idea/
 *.iml
 .env
 *.log
 README.md
+ansible/
+target/classes/
+target/test-classes/
+target/surefire-reports/
+target/site/
+target/dependency-check-report.*
+target/maven-*/
+target/generated-*/
+target/jacoco*
