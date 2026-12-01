@@ -1,0 +1,124 @@
+- name: Каталог приложения
+  ansible.builtin.file:
+    path: "{{ stockflow_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Compose-файл
+  ansible.builtin.copy:
+    src: docker-compose.yml
+    dest: "{{ stockflow_dir }}/docker-compose.yml"
+    mode: "0644"
+
+- name: Прочитать последний успешный образ (для отката)
+  ansible.builtin.slurp:
+    src: "{{ stockflow_dir }}/last_good_image"
+  register: last_good
+  failed_when: false
+
+- name: Определить образы
+  ansible.builtin.set_fact:
+    stockflow_new_image: "{{ stockflow_registry }}/{{ stockflow_image_name }}:{{ stockflow_image_tag }}"
+    stockflow_previous_image: "{{ (last_good.content | b64decode | trim) if last_good.content is defined else '' }}"
+
+- name: Деплой с откатом
+  block:
+    - name: Войти в реестр Nexus (пользователь только на чтение)
+      ansible.builtin.shell: >-
+        echo "$REG_PASS" | docker login {{ stockflow_registry }} -u "$REG_USER" --password-stdin
+      environment:
+        REG_USER: "{{ vault_nexus_pull_user }}"
+        REG_PASS: "{{ vault_nexus_pull_password }}"
+      changed_when: true
+      no_log: true
+
+    - name: Скачать новый образ (до остановки старой версии)
+      ansible.builtin.command: docker pull {{ stockflow_new_image }}
+      changed_when: true
+
+    - name: Записать .env с новым образом
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ stockflow_dir }}/.env"
+        mode: "0600"
+      vars:
+        stockflow_run_image: "{{ stockflow_new_image }}"
+      no_log: true
+
+    - name: Запустить новую версию
+      ansible.builtin.command: docker compose up -d --remove-orphans
+      args:
+        chdir: "{{ stockflow_dir }}"
+      changed_when: true
+
+    - name: Ждать, пока /actuator/health станет UP
+      ansible.builtin.uri:
+        url: "{{ stockflow_health_url }}"
+        return_content: true
+        timeout: 5
+      register: health
+      until: health.status == 200 and (health.json.status | default('')) == 'UP'
+      retries: "{{ stockflow_health_retries }}"
+      delay: "{{ stockflow_health_delay }}"
+      failed_when: false
+
+    - name: Проверить результат health-check
+      ansible.builtin.fail:
+        msg: "Приложение не стало UP за отведённое время"
+      when: health.status != 200 or (health.json.status | default('')) != 'UP'
+
+    - name: Запомнить успешный образ
+      ansible.builtin.copy:
+        content: "{{ stockflow_new_image }}\n"
+        dest: "{{ stockflow_dir }}/last_good_image"
+        mode: "0644"
+
+  rescue:
+    - name: Откат на предыдущий образ
+      when: stockflow_previous_image | length > 0
+      block:
+        - name: Записать .env с предыдущим образом
+          ansible.builtin.template:
+            src: env.j2
+            dest: "{{ stockflow_dir }}/.env"
+            mode: "0600"
+          vars:
+            stockflow_run_image: "{{ stockflow_previous_image }}"
+          no_log: true
+
+        - name: Запустить предыдущую версию
+          ansible.builtin.command: docker compose up -d --remove-orphans
+          args:
+            chdir: "{{ stockflow_dir }}"
+          changed_when: true
+
+        - name: Ждать health после отката
+          ansible.builtin.uri:
+            url: "{{ stockflow_health_url }}"
+            timeout: 5
+          register: rollback_health
+          until: rollback_health.status == 200
+          retries: "{{ stockflow_health_retries }}"
+          delay: "{{ stockflow_health_delay }}"
+          failed_when: false
+
+        - name: Сообщить результат отката
+          ansible.builtin.debug:
+            msg: >-
+              Откат на {{ stockflow_previous_image }}:
+              {{ 'успешен' if rollback_health.status == 200 else 'НЕ удался, нужна ручная проверка' }}
+
+    - name: Предыдущей версии нет
+      ansible.builtin.debug:
+        msg: "Откатываться некуда: это первый деплой"
+      when: stockflow_previous_image | length == 0
+
+    - name: Деплой завершён ошибкой
+      ansible.builtin.fail:
+        msg: "Деплой {{ stockflow_new_image }} не удался"
+
+  always:
+    - name: Выйти из реестра
+      ansible.builtin.command: docker logout {{ stockflow_registry }}
+      changed_when: false
+      failed_when: false

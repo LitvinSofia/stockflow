@@ -1,0 +1,11 @@
+stockflow_registry: "192.168.56.10:8082"
+stockflow_image_name: stockflow
+stockflow_image_tag: latest
+
+stockflow_dir: /opt/stockflow
+stockflow_db_name: stockflow
+stockflow_db_user: stockflow
+
+stockflow_health_url: "http://127.0.0.1:8080/actuator/health"
+stockflow_health_retries: 24
+stockflow_health_delay: 5

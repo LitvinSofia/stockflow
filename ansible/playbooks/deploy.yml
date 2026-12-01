@@ -1,0 +1,5 @@
+- name: Деплой StockFlow на ВМ 2
+  hosts: app
+  become: true
+  roles:
+    - stockflow_deploy

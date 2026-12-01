@@ -1,0 +1,5 @@
+- name: Подготовка ВМ 2 (Docker)
+  hosts: app
+  become: true
+  roles:
+    - docker_host
