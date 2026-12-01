@@ -33,6 +33,11 @@ pipeline {
             defaultValue: true,
             description: 'Публиковать jar и Docker-образ в Nexus'
         )
+        booleanParam(
+            name: 'RUN_DEPLOY',
+            defaultValue: true,
+            description: 'Деплоить образ на ВМ 2 и запускать smoke-тест (работает только вместе с RUN_PUBLISH)'
+        )
     }
 
     environment {
@@ -41,6 +46,7 @@ pipeline {
         DC_DATA_DIR = '/var/lib/jenkins/dependency-check-data'
         NEXUS_REGISTRY = '192.168.56.10:8082'
         IMAGE_NAME = 'stockflow'
+        APP_URL = 'http://192.168.56.11:8080'
     }
 
     stages {
@@ -141,6 +147,38 @@ pipeline {
                         docker push "$NEXUS_REGISTRY/$IMAGE_NAME:latest"
                     '''
                 }
+            }
+        }
+
+        stage('Deploy to VM 2') {
+            when {
+                // образ с тегом $BUILD_NUMBER появляется только после публикации
+                expression { params.RUN_DEPLOY && params.RUN_PUBLISH }
+            }
+            steps {
+                withCredentials([string(credentialsId: 'ansible-vault-pass', variable: 'VAULT_PASS')]) {
+                    // ansible.cfg лежит в ansible/, поэтому запускаем оттуда
+                    dir('ansible') {
+                        sh '''
+                            set -e
+                            VAULT_FILE="$(mktemp)"
+                            trap 'rm -f "$VAULT_FILE"' EXIT
+                            printf '%s' "$VAULT_PASS" > "$VAULT_FILE"
+                            ansible-playbook playbooks/deploy.yml \
+                                --vault-password-file "$VAULT_FILE" \
+                                -e stockflow_image_tag="$BUILD_NUMBER"
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Smoke Test') {
+            when {
+                expression { params.RUN_DEPLOY && params.RUN_PUBLISH }
+            }
+            steps {
+                sh 'BASE_URL="$APP_URL" bash scripts/smoke-test.sh'
             }
         }
     }
