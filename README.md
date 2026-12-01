@@ -208,20 +208,24 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e stockflow_image_tag=<�
 
 ### Пайплайн в Jenkins
 <!-- Страница последнего зелёного билда со всеми стадиями, включая Deploy to VM 2 и Smoke Test -->
-![Пайплайн в Jenkins](docs/images/jenkins-pipeline.png)
+<img width="2491" height="499" alt="изображение" src="https://github.com/user-attachments/assets/4aa5dae3-2507-44c6-a528-3a59f180970f" />
+
 
 ### Quality Gate в SonarQube
 <!-- Проект stockflow со статусом Quality Gate Passed -->
-![Quality Gate в SonarQube](docs/images/sonarqube-quality-gate.png)
+<img width="1779" height="291" alt="изображение" src="https://github.com/user-attachments/assets/99591b5a-9d5e-4350-9c8c-ca074d1eff61" />
+
 
 ### Jar в Nexus
 <!-- Артефакт в репозитории maven-snapshots -->
-![Jar в Nexus](docs/images/nexus-maven-snapshots.png)
+<img width="2897" height="1591" alt="изображение" src="https://github.com/user-attachments/assets/e7ca2ace-59de-403d-afe9-c3add7955f29" />
+
 
 ### Docker-образ в Nexus
 <!-- Образ stockflow с тегами в репозитории docker-hosted -->
-![Docker-образ в Nexus](docs/images/nexus-docker.png)
+<img width="2871" height="1593" alt="изображение" src="https://github.com/user-attachments/assets/d39059bc-913f-4830-97f9-b10a631de9d3" />
+
 
 ### Приложение на ВМ 2
 <!-- http://192.168.56.11:8080/actuator/health со статусом UP -->
-![Health приложения](docs/images/app-health.png)
+<img width="1068" height="361" alt="изображение" src="https://github.com/user-attachments/assets/c9282694-35ce-4246-b753-b5f17de4f48e" />
