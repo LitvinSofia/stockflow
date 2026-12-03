@@ -166,7 +166,7 @@ pipeline {
                             printf '%s' "$VAULT_PASS" > "$VAULT_FILE"
                             ansible-playbook playbooks/deploy.yml \
                                 --vault-password-file "$VAULT_FILE" \
-                                -e stockflow_image_tag="$BUILD_NUMBER"
+                                -e "image_tag=nonexistent-tag-999"
                         '''
                     }
                 }
